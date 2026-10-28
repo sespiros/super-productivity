@@ -76,3 +76,36 @@ describe('Linear issue titles', () => {
     expect(issue.title).toBe('Some title');
   });
 });
+
+describe('Linear backlog auto-import', () => {
+  const stateTypesSent = async (config: Record<string, unknown>) => {
+    const http = makeHttp(makeIssue());
+    await definition.getNewIssuesForBacklog!(config, http);
+    const [, body] = vi.mocked(http.post).mock.calls[0] as unknown as [
+      string,
+      { variables: { stateTypes: string[] } },
+    ];
+    return body.variables.stateTypes;
+  };
+
+  it('imports backlog issues by default', async () => {
+    expect(await stateTypesSent({})).toEqual(['backlog', 'unstarted', 'started']);
+  });
+
+  it('skips backlog issues when the option is on', async () => {
+    expect(await stateTypesSent({ skipBacklogOnAutoImport: true })).toEqual([
+      'unstarted',
+      'started',
+    ]);
+  });
+
+  it('still lists backlog issues in manual search when the option is on', async () => {
+    const http = makeHttp(makeIssue());
+    await definition.searchIssues('', { skipBacklogOnAutoImport: true }, http);
+    const [, body] = vi.mocked(http.post).mock.calls[0] as unknown as [
+      string,
+      { variables: { stateTypes: string[] } },
+    ];
+    expect(body.variables.stateTypes).toContain('backlog');
+  });
+});
