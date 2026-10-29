@@ -109,3 +109,22 @@ describe('Linear backlog auto-import', () => {
     expect(body.variables.stateTypes).toContain('backlog');
   });
 });
+
+describe('Linear sub-issues', () => {
+  it('passes the parent issue id on to the import', async () => {
+    const child = { ...makeIssue(), parent: { id: 'parent-issue-id' } };
+    const http = makeHttp(child);
+    const [result] = await definition.getNewIssuesForBacklog!({}, http);
+
+    expect(result.parentId).toBe('parent-issue-id');
+  });
+
+  it('gives a top-level issue no parent id', async () => {
+    const http = makeHttp({ ...makeIssue(), parent: null } as ReturnType<
+      typeof makeIssue
+    >);
+    const [result] = await definition.searchIssues('', {}, http);
+
+    expect(result.parentId).toBeUndefined();
+  });
+});
