@@ -128,3 +128,46 @@ describe('Linear sub-issues', () => {
     expect(result.parentId).toBeUndefined();
   });
 });
+
+describe('Linear team and project pickers', () => {
+  const loadOptionsOf = (key: string) => {
+    const field = definition.configFields.find((f) => f.key === key);
+    return field!.loadOptions!;
+  };
+  const listHttp = (data: unknown): PluginHttp =>
+    ({ post: vi.fn(async () => ({ data })) }) as unknown as PluginHttp;
+
+  it('lists teams by name and key, sorted, after the empty "all" option', async () => {
+    const http = listHttp({
+      teams: {
+        nodes: [
+          { id: 't2', name: 'Platform', key: 'PLAT' },
+          { id: 't1', name: 'Design', key: 'DES' },
+        ],
+      },
+    });
+
+    expect(await loadOptionsOf('teamId')({}, http)).toEqual([
+      { label: 'CFG.ALL_TEAMS', value: '' },
+      { label: 'Design (DES)', value: 't1' },
+      { label: 'Platform (PLAT)', value: 't2' },
+    ]);
+  });
+
+  it('lists projects by name, sorted, after the empty "all" option', async () => {
+    const http = listHttp({
+      projects: {
+        nodes: [
+          { id: 'p2', name: 'Website' },
+          { id: 'p1', name: 'Mobile app' },
+        ],
+      },
+    });
+
+    expect(await loadOptionsOf('projectId')({}, http)).toEqual([
+      { label: 'CFG.ALL_PROJECTS', value: '' },
+      { label: 'Mobile app', value: 'p1' },
+      { label: 'Website', value: 'p2' },
+    ]);
+  });
+});
